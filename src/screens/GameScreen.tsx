@@ -164,6 +164,7 @@ export function GameScreen({ content }: { content: GameContent }) {
       }
       disabled={!allowed.zoomOut}
       onPress={zoomOut}
+      large={!compact}
       style={compact ? styles.zoomCompact : styles.zoom}
     />
   );
@@ -297,6 +298,7 @@ export function GameScreen({ content }: { content: GameContent }) {
             <Button
               title={isLastImage ? 'See total' : 'Next image'}
               onPress={() => setGame((latest) => applyAction(latest, { type: 'next' }))}
+              large
               style={styles.zoom}
             />
           </View>
@@ -341,6 +343,7 @@ const styles = StyleSheet.create({
   inputRow: { flexDirection: 'row', gap: 8 },
   input: {
     flex: 1,
+    minWidth: 0,
     minHeight: 48,
     paddingHorizontal: 16,
     borderRadius: 24,

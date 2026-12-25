@@ -4,7 +4,10 @@ import { sampleGame } from '../content/sampleGame';
 import { config } from '../rules/config';
 import { GameScreen } from './GameScreen';
 
-jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
+jest.mock(
+  'react-native-safe-area-context',
+  () => require('react-native-safe-area-context/jest/mock').default,
+);
 
 const press = (name: string | RegExp) =>
   userEvent.press(screen.getByRole('button', { name }));

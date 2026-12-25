@@ -9,6 +9,8 @@ type ButtonProps = {
   kind?: 'primary' | 'secondary' | 'quiet';
   accessibilityLabel?: string;
   disabled?: boolean;
+  /** Bigger text, for a screen's main action. */
+  large?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -18,6 +20,7 @@ export function Button({
   kind = 'primary',
   accessibilityLabel,
   disabled = false,
+  large = false,
   style,
 }: ButtonProps) {
   return (
@@ -37,7 +40,7 @@ export function Button({
     >
       <Text
         maxFontSizeMultiplier={MAX_FONT_SCALE}
-        style={[styles.text, styles[`${kind}Text`], disabled && styles.disabledText]}
+        style={[styles.text, styles[`${kind}Text`], large && styles.largeText, disabled && styles.disabledText]}
       >
         {title}
       </Text>
@@ -61,5 +64,6 @@ const styles = StyleSheet.create({
   primaryText: { color: colours.onAccent },
   secondaryText: { color: colours.text, fontWeight: '600' },
   quietText: { color: colours.muted, fontSize: 14, textDecorationLine: 'underline' },
+  largeText: { fontSize: 20 },
   disabledText: { color: colours.muted },
 });
