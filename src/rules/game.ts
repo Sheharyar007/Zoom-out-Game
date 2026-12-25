@@ -1,4 +1,4 @@
-import { normalise } from './answers';
+import { Judgement, normalise } from './answers';
 import { config } from './config';
 
 export type Puzzle = {
@@ -20,6 +20,8 @@ export type ImageState = {
   readonly moveViewUsed: boolean;
   readonly fourChoicesUsed: boolean;
   readonly crossedOut: readonly string[];
+  /** Names already guessed wrongly by typing. */
+  readonly tried: readonly string[];
   readonly outcome: Outcome | null;
 };
 
@@ -35,8 +37,8 @@ export type Action =
   | { readonly type: 'useCategoryHint' }
   | { readonly type: 'useMoveView' }
   | { readonly type: 'useFourChoices' }
-  /** Typed text is judged by answers.ts before it gets here. */
-  | { readonly type: 'guess'; readonly correct: boolean }
+  /** Typed text is judged by judgeAnswer before it gets here. */
+  | { readonly type: 'guess'; readonly judgement: Judgement }
   | { readonly type: 'pickChoice'; readonly choice: string }
   | { readonly type: 'giveUp' }
   | { readonly type: 'next' };
@@ -87,6 +89,7 @@ export function createGame(
       moveViewUsed: false,
       fourChoicesUsed: false,
       crossedOut: [],
+      tried: [],
       outcome: null,
     })),
   };
@@ -129,7 +132,14 @@ function wrongGuess(state: GameState): GameState {
   return updateImage(state, { zoomLevel: zoomLevel + 1 });
 }
 
-/** Returns the same state object when the action is not allowed. */
+const includesName = (names: readonly string[], name: string) =>
+  names.some((other) => normalise(other) === normalise(name));
+
+/** True when this wrong guess was already made on the current image, so it is free. */
+export const isRepeatGuess = (state: GameState, judgement: Judgement): boolean =>
+  judgement.verdict === 'wrong' && includesName(currentImage(state).tried, judgement.name);
+
+/** Returns the same state object when the action is not allowed or changes nothing. */
 export function applyAction(state: GameState, action: Action): GameState {
   if (!allowedActions(state)[action.type]) return state;
   const image = currentImage(state);
@@ -142,9 +152,16 @@ export function applyAction(state: GameState, action: Action): GameState {
     case 'useMoveView':
       return updateImage(state, { moveViewUsed: true });
     case 'useFourChoices':
-      return updateImage(state, { fourChoicesUsed: true });
-    case 'guess':
-      return action.correct ? endImage(state, 'correct') : wrongGuess(state);
+      return updateImage(state, {
+        fourChoicesUsed: true,
+        crossedOut: image.choices.filter((choice) => includesName(image.tried, choice)),
+      });
+    case 'guess': {
+      const { judgement } = action;
+      if (judgement.verdict === 'correct') return endImage(state, 'correct');
+      if (judgement.verdict === 'unrecognised' || isRepeatGuess(state, judgement)) return state;
+      return wrongGuess(updateImage(state, { tried: [...image.tried, judgement.name] }));
+    }
     case 'pickChoice': {
       const { choice } = action;
       if (!image.choices.includes(choice) || image.crossedOut.includes(choice)) return state;

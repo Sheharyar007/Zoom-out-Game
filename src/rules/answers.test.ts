@@ -1,4 +1,4 @@
-import { isCorrectAnswer, normalise, suggest, WordEntry } from './answers';
+import { judgeAnswer, normalise, suggest, WordEntry } from './answers';
 
 const words: WordEntry[] = [
   { name: 'Cat' },
@@ -15,8 +15,10 @@ const words: WordEntry[] = [
   { name: 'The Shard' },
 ];
 
+const judge = (text: string, name: string, aliases?: string[]) =>
+  judgeAnswer(text, { name, aliases }, words);
 const check = (text: string, name: string, aliases?: string[]) =>
-  isCorrectAnswer(text, { name, aliases }, words);
+  judge(text, name, aliases).verdict === 'correct';
 
 describe('tidying typed text', () => {
   test.each([
@@ -77,8 +79,6 @@ describe('judging an answer', () => {
     expect(check('mouse', 'Moose', ['Elk'])).toBe(false));
   test("another entry's alternative name is wrong too", () =>
     expect(check('domestic cat', 'Domestic Bat')).toBe(false));
-  test('a typo equally close to another entry is wrong', () =>
-    expect(check('house', 'Horse')).toBe(false));
   test('a typo closer to another entry is wrong', () =>
     expect(check('domestik cat', 'Domestic Rat')).toBe(false));
   test("the answer's own word-list entry does not count against it", () => {
@@ -86,6 +86,41 @@ describe('judging an answer', () => {
     expect(check('mooze', 'Elk', ['Moose'])).toBe(true);
     expect(check('house cta', 'House Cat')).toBe(true);
   });
+});
+
+describe('telling wrong from unrecognised', () => {
+  const unrecognised = { verdict: 'unrecognised' };
+
+  test('another real name is wrong, and says which name', () =>
+    expect(judge('mouse', 'Lion')).toEqual({ verdict: 'wrong', name: 'Mouse' }));
+  test('a typo of another name is wrong, and gives the proper name', () =>
+    expect(judge('gorila', 'Lion')).toEqual({ verdict: 'wrong', name: 'Gorilla' }));
+  test("another entry's alternative name gives its main name", () =>
+    expect(judge('elizabeth tower', 'Lion')).toEqual({ verdict: 'wrong', name: 'Big Ben' }));
+  test('nonsense, half-finished words and blanks are unrecognised', () => {
+    expect(judge('asdf', 'Lion')).toEqual(unrecognised);
+    expect(judge('elep', 'Elephant')).toEqual(unrecognised);
+    expect(judge('  ', 'Lion')).toEqual(unrecognised);
+  });
+  test('a typo equally close to two names is unrecognised, whatever the answer is', () => {
+    expect(judge('mose', 'Moose')).toEqual(unrecognised);
+    expect(judge('mose', 'Mouse')).toEqual(unrecognised);
+    expect(judge('mose', 'Lion')).toEqual(unrecognised);
+  });
+  test('an exact name is never treated as a tie', () =>
+    expect(judge('moose', 'Moose')).toEqual({ verdict: 'correct' }));
+  test('a name shared by two entries is right for either and wrong for others', () => {
+    const list: WordEntry[] = [
+      { name: 'Moose', aliases: ['Elk'] },
+      { name: 'Wapiti', aliases: ['Elk'] },
+      { name: 'Lion' },
+    ];
+    expect(judgeAnswer('elk', { name: 'Moose' }, list)).toEqual({ verdict: 'correct' });
+    expect(judgeAnswer('elk', { name: 'Wapiti' }, list)).toEqual({ verdict: 'correct' });
+    expect(judgeAnswer('elk', { name: 'Lion' }, list)).toEqual({ verdict: 'wrong', name: 'Moose' });
+  });
+  test("alternative names in the answer's own word-list entry are accepted", () =>
+    expect(judge('elk', 'Moose')).toEqual({ verdict: 'correct' }));
 });
 
 describe('suggestions', () => {

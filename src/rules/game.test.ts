@@ -6,6 +6,7 @@ import {
   currentImage,
   GameState,
   imageScore,
+  isRepeatGuess,
   pointsAvailable,
   Puzzle,
   totalScore,
@@ -21,8 +22,11 @@ const zoomOut: Action = { type: 'zoomOut' };
 const category: Action = { type: 'useCategoryHint' };
 const moveView: Action = { type: 'useMoveView' };
 const fourChoices: Action = { type: 'useFourChoices' };
-const right: Action = { type: 'guess', correct: true };
-const wrong: Action = { type: 'guess', correct: false };
+const right: Action = { type: 'guess', judgement: { verdict: 'correct' } };
+const wrongly = (name: string): Action => ({ type: 'guess', judgement: { verdict: 'wrong', name } });
+const wrong = wrongly('Badger');
+const wrong2 = wrongly('Walrus');
+const unrecognised: Action = { type: 'guess', judgement: { verdict: 'unrecognised' } };
 const pick = (choice: string): Action => ({ type: 'pickChoice', choice });
 const giveUp: Action = { type: 'giveUp' };
 const next: Action = { type: 'next' };
@@ -49,7 +53,7 @@ describe('points', () => {
     expect(pointsAvailable(play([zoomOut]))).toBe(850);
   });
   test('a forced zoom out costs 150', () => {
-    expect(pointsAvailable(play([wrong, wrong]))).toBe(850);
+    expect(pointsAvailable(play([wrong, wrong2]))).toBe(850);
   });
   test('the category hint costs 50', () => {
     expect(pointsAvailable(play([category]))).toBe(950);
@@ -74,7 +78,7 @@ describe('points', () => {
     expect(imageScore(play([giveUp]), 0)).toBe(0);
   });
   test('a wrong guess at level 6 with no free guess scores 0', () => {
-    const state = play([wrong, ...times(5, zoomOut), wrong]);
+    const state = play([wrong, ...times(5, zoomOut), wrong2]);
     expect(currentImage(state).outcome).toBe('failed');
     expect(imageScore(state, 0)).toBe(0);
   });
@@ -126,6 +130,34 @@ describe('wrong guesses', () => {
     const state = play([right, next, giveUp, next, wrong]);
     expect(currentImage(state).zoomLevel).toBe(1);
     expect(state.freeGuessUsed).toBe(true);
+  });
+});
+
+describe('slips that cost nothing', () => {
+  test('repeating a wrong guess is free, even after the free guess is spent', () => {
+    const state = play([wrong, wrong2]);
+    expect(applyAction(state, wrong)).toBe(state);
+    expect(applyAction(state, wrong2)).toBe(state);
+    expect(pointsAvailable(state)).toBe(850);
+  });
+  test('repeating a wrong guess at level 6 does not end the image', () => {
+    const state = play([wrong, ...times(5, zoomOut)]);
+    expect(applyAction(state, wrong)).toBe(state);
+    expect(state.phase).toBe('playing');
+  });
+  test('a repeat can be recognised so the screen can say so', () => {
+    const state = play([wrong]);
+    expect(isRepeatGuess(state, { verdict: 'wrong', name: 'Badger' })).toBe(true);
+    expect(isRepeatGuess(state, { verdict: 'wrong', name: 'Walrus' })).toBe(false);
+  });
+  test('the same wrong guess on a later image counts again', () => {
+    const state = play([wrong, right, next, wrong]);
+    expect(currentImage(state).zoomLevel).toBe(2);
+  });
+  test('an unrecognised guess is free and keeps the free guess', () => {
+    const state = newGame();
+    expect(applyAction(state, unrecognised)).toBe(state);
+    expect(state.freeGuessUsed).toBe(false);
   });
 });
 
@@ -193,6 +225,12 @@ describe('four choices', () => {
     const state = play([wrong, fourChoices, ...times(5, zoomOut), pick('Otter')]);
     expect(currentImage(state)).toMatchObject({ outcome: 'failed', crossedOut: ['Otter'] });
   });
+  test('choices already tried by typing start crossed out', () => {
+    const state = play([wrongly('Otter'), fourChoices]);
+    expect(currentImage(state).crossedOut).toEqual(['Otter']);
+    expect(applyAction(state, pick('Otter'))).toBe(state);
+    expect(pointsAvailable(state)).toBe(700);
+  });
   test('a crossed-out or unknown choice cannot be picked', () => {
     const state = play([fourChoices, pick('Otter')]);
     expect(applyAction(state, pick('Otter'))).toBe(state);
@@ -229,7 +267,7 @@ describe('reveal and game end', () => {
 describe('state', () => {
   test('actions never change the state they are given', () => {
     let state = deepFreeze(newGame());
-    for (const action of [wrong, category, moveView, wrong, fourChoices, pick('Otter'), giveUp, next]) {
+    for (const action of [wrong, category, moveView, wrong2, fourChoices, pick('Otter'), giveUp, next]) {
       state = deepFreeze(applyAction(state, action));
     }
     expect(state.imageIndex).toBe(1);

@@ -63,31 +63,56 @@ function toleranceFor(length: number): number {
   return row ? row.edits : config.typoTolerance.longer;
 }
 
-export function isCorrectAnswer(text: string, answer: WordEntry, wordList: WordList): boolean {
+export type Judgement =
+  | { readonly verdict: 'correct' }
+  /** `name` is the word-list name the player meant, so repeats can be spotted. */
+  | { readonly verdict: 'wrong'; readonly name: string }
+  /** Blank, unknown, or a typo equally close to more than one name. */
+  | { readonly verdict: 'unrecognised' };
+
+/** How far the typed text is from an entry, or Infinity if beyond the typo tolerance. */
+function distanceTo(typed: string, keys: readonly string[]): number {
+  return Math.min(
+    ...keys.map((key) => {
+      const distance = editDistance(typed, key);
+      return distance <= toleranceFor(key.length) ? distance : Infinity;
+    }),
+  );
+}
+
+export function judgeAnswer(text: string, answer: WordEntry, wordList: WordList): Judgement {
   const typed = compareKey(text);
-  if (!typed) return false;
+  if (!typed) return { verdict: 'unrecognised' };
 
   const answerKeys = keysOf(answer);
-  if (answerKeys.includes(typed)) return true;
-
-  // Closest answer name that the typed text is within tolerance of.
-  let answerDistance = Infinity;
-  for (const key of answerKeys) {
-    const distance = editDistance(typed, key);
-    if (distance <= toleranceFor(key.length)) answerDistance = Math.min(answerDistance, distance);
-  }
-  if (answerDistance === Infinity) return false;
-
   const answerName = compareKey(answer.name);
   const isAnswersOwnEntry = (entry: WordEntry) =>
     answerKeys.includes(compareKey(entry.name)) || keysOf(entry).includes(answerName);
 
-  // An exact match of another entry is distance 0, so this rejects it too.
-  return !wordList.some(
-    (entry) =>
-      !isAnswersOwnEntry(entry) &&
-      keysOf(entry).some((key) => editDistance(typed, key) <= answerDistance),
-  );
+  let answerDistance = distanceTo(typed, answerKeys);
+  let otherDistance = Infinity;
+  let closestOthers: string[] = [];
+  for (const entry of wordList) {
+    const distance = distanceTo(typed, keysOf(entry));
+    if (isAnswersOwnEntry(entry)) {
+      answerDistance = Math.min(answerDistance, distance);
+    } else if (distance < otherDistance) {
+      otherDistance = distance;
+      closestOthers = [entry.name];
+    } else if (distance === otherDistance && distance !== Infinity) {
+      closestOthers.push(entry.name);
+    }
+  }
+
+  // An exact match always counts, even if two entries share that name.
+  if (answerDistance === 0) return { verdict: 'correct' };
+  if (otherDistance === 0) return { verdict: 'wrong', name: closestOthers[0] };
+
+  if (answerDistance < otherDistance) return { verdict: 'correct' };
+  if (otherDistance < answerDistance && closestOthers.length === 1) {
+    return { verdict: 'wrong', name: closestOthers[0] };
+  }
+  return { verdict: 'unrecognised' };
 }
 
 const startsInnerWord = (name: string, query: string) =>

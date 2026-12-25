@@ -47,6 +47,9 @@ Maximum 5,000 per game. All values live in one config file, because they will be
 - Each player has **one free wrong guess per game**. It is used automatically on their first wrong guess: no zoom, no cost, and they may guess again, even at level 6.
 - Every later wrong guess forces a zoom-out at the normal cost.
 - A wrong guess at level 6 with no free guess left ends the image with 0 points.
+- Two slips cost nothing and don't use the free guess. The player sees a short message instead:
+  - repeating a guess already tried on that image, even spelled slightly differently;
+  - typing something that can't be matched to one name in the word list, including a typo equally close to two names ("mose" could be Moose or Mouse).
 
 ### Hints
 
@@ -54,7 +57,7 @@ Each can be used once per image.
 
 - **Category:** a narrower group than the prompt gives, such as "bird" or "in Europe".
 - **Move the view:** shows a different part of the image at the same zoom level. Unavailable at level 6. Later zoom-outs continue from the new spot (proposed).
-- **Four choices:** replaces typing with four options, one always correct. A wrong pick is crossed out and follows the wrong-guess rules above.
+- **Four choices:** replaces typing with four options, one always correct. A wrong pick is crossed out and follows the wrong-guess rules above. Choices already tried by typing start crossed out.
 
 ### Typed answers
 
