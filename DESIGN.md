@@ -53,8 +53,13 @@ Both can be switched off. Sounds are chosen in milestone 4.
 | Free wrong guess | Not a tiger. That one's on us. | Free wrong guess used |
 | Wrong guess | Not an okapi. Take a wider look. | Wrong: zoomed out |
 | Repeat | You already tried a tiger. | Already tried Tiger |
-| Unknown word | We don't know that one. Try another name. | Not in our list |
+| Unknown word | Not "pangolin". Take a wider look. | We don't know that one |
+| Unclear typo | Did you mean moose? | Not in our list |
 | Give up | Show me the answer | Give up |
+
+## Guessing
+- Under the text box there is always something to tap: suggestions, or a row that says Guess "their word". A guess is never sent by accident and never refused.
+- Zoom out stays available while there is text in the box.
 
 ## Review checklist
 Every screen passes all of these before it is merged:
