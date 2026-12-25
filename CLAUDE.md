@@ -5,6 +5,7 @@ A photo-guessing mobile game for iOS and Android. `SPEC.md` is the source of tru
 ## Before coding
 - Write no game code until `SPEC.md` says **Status: approved**. Only the owner approves it.
 - If the spec is unclear or seems wrong, stop and report it. Don't fill the gap silently.
+- Read `docs/status.md` for where the project stands, and update it when that changes.
 - Ignore the git history from before `SPEC.md`; it belongs to an old project.
 
 ## Roles

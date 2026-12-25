@@ -1,0 +1,17 @@
+// Cloud-only: Maven Central rate-limits this container, so use Google's mirror of it.
+import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+def mirror = 'https://maven-central.storage-download.googleapis.com/maven2'
+def redirect = { repos ->
+  repos.all { r ->
+    if (r instanceof MavenArtifactRepository) {
+      def h = r.url?.host
+      if (h == 'repo.maven.apache.org' || h == 'repo1.maven.org') r.setUrl(mirror)
+    }
+  }
+}
+beforeSettings { s ->
+  redirect(s.pluginManagement.repositories)
+  s.pluginManagement.repositories { maven { url = uri(mirror) }; google(); gradlePluginPortal() }
+  redirect(s.dependencyResolutionManagement.repositories)
+}
+allprojects { p -> redirect(p.buildscript.repositories); redirect(p.repositories) }
