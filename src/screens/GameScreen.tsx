@@ -1,22 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Keyboard,
   KeyboardAvoidingView,
-  LayoutChangeEvent,
   Platform,
-  ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { GameContent } from '../content/types';
-import { Lens } from '../lens/Lens';
-import { judgeAnswer, suggest } from '../rules/answers';
+import { judgeAnswer } from '../rules/answers';
 import { config } from '../rules/config';
 import {
   allowedActions,
@@ -27,17 +22,24 @@ import {
   imageScore,
   isRepeatGuess,
   pointsAvailable,
-  totalScore,
 } from '../rules/game';
-import { Button } from './Button';
-import { FinalScreen, outcomeText } from './FinalScreen';
+import { guessOnGo, guessOptions } from '../rules/options';
+import { placementAt, revealPlacement, sheetBottomSpace, stageSize } from '../stage/geometry';
+import { PhotoStage } from '../stage/PhotoStage';
+import { colours, motion, radius, sizes, space } from '../theme';
+import { Choices } from './Choices';
+import { FinalScreen } from './FinalScreen';
 import { formatPoints } from './format';
-import { GiveUpDialog } from './GiveUpDialog';
-import { colours, MAX_FONT_SCALE } from './theme';
-
-/** Below this height the zoom controls move beside the lens to leave it more room. */
-const COMPACT_HEIGHT = 480;
-const COMPACT_LENS_SHARE = 0.6;
+import { GuessBox } from './GuessBox';
+import { Header } from './Header';
+import { HintsSheet, HintType } from './HintsSheet';
+import { ZoomOutIcon } from './icons';
+import { PointsRow, ZoomBars } from './PointsRow';
+import { Reveal } from './Reveal';
+import { BigButton } from './Tap';
+import { Txt } from './Txt';
+import { vibrate } from './vibration';
+import { howItWent, theGuess } from './wording';
 
 const newGame = (content: GameContent): GameState =>
   createGame(
@@ -67,294 +69,270 @@ function useKeyboardOpen(): boolean {
   return open;
 }
 
+/** The screen without a keyboard: some phones shrink the window when it opens. */
+function useFullScreenSize() {
+  const { width, height } = useWindowDimensions();
+  const [full, setFull] = useState({ width, height });
+  if (width !== full.width || height > full.height) setFull({ width, height });
+  return full;
+}
+
+// Android reads the live regions; iOS has none.
+const announce = (words: string) => {
+  if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(words);
+};
+
 export function GameScreen({ content }: { content: GameContent }) {
   const [game, setGame] = useState(() => newGame(content));
   const [text, setText] = useState('');
   const [message, setMessage] = useState('');
-  const [confirmingGiveUp, setConfirmingGiveUp] = useState(false);
+  const [hintsOpen, setHintsOpen] = useState(false);
+  /** When the main button last changed into another one. */
+  const buttonChangedAt = useRef(-Infinity);
 
   const insets = useSafeAreaInsets();
   const keyboardOpen = useKeyboardOpen();
-  const { height: windowHeight, fontScale } = useWindowDimensions();
-  const [height, setHeight] = useState(windowHeight);
-  const [stage, setStage] = useState({ width: 0, height: 0 });
+  const screen = useFullScreenSize();
+  const [visibleHeight, setVisibleHeight] = useState(screen.height);
 
   if (game.phase === 'finished') {
-    return <FinalScreen game={game} onPlayAgain={() => setGame(newGame(content))} />;
+    return (
+      <FinalScreen game={game} content={content} onPlayAgain={() => setGame(newGame(content))} />
+    );
   }
 
   const playing = game.phase === 'playing';
   const allowed = allowedActions(game);
   const image = currentImage(game);
   const picture = content.images[game.imageIndex];
-  const wordList = content.wordLists[picture.category] ?? [];
-  const suggestions = playing ? suggest(text, wordList) : [];
-  const isLastImage = game.imageIndex === game.images.length - 1;
+  const { category } = picture;
+  const wordList = content.wordLists[category] ?? [];
+  const options = guessOptions(text, picture.answer, wordList);
+  const typing = options.kind !== 'none';
 
-  const compact = playing && height < COMPACT_HEIGHT * Math.min(fontScale, MAX_FONT_SCALE);
-  const lensSize = Math.floor(
-    Math.min(stage.height, stage.width * (compact ? COMPACT_LENS_SHARE : 1)),
-  );
+  const stage = stageSize(screen, insets.bottom);
+  const reveal = revealPlacement(screen);
+  const placement = playing
+    ? placementAt(
+        image.zoomLevel,
+        image.moveViewUsed ? picture.second : picture.start,
+        picture.startFraction,
+        stage,
+      )
+    : reveal;
 
   const say = (words: string) => {
     setMessage(words);
-    // Android reads the live region below; iOS has no live regions.
-    if (words && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(words);
+    announce(words);
+  };
+
+  /** Shows a state in which the main button may have become a different one. */
+  const moveTo = (after: GameState) => {
+    setGame(after);
+    if (after.phase !== game.phase || !allowedActions(after).zoomOut) {
+      buttonChangedAt.current = Date.now();
+    }
+    if (after.phase === 'reveal') {
+      const ended = currentImage(after);
+      const points = formatPoints(imageScore(after, after.imageIndex));
+      Keyboard.dismiss();
+      setText('');
+      setMessage('');
+      setHintsOpen(false);
+      announce(`${howItWent(ended)}. ${ended.answer}. ${points} points`);
+    }
+  };
+
+  /** Rapid taps on Zoom out must not land on the button that replaces it. */
+  const unlessJustChanged = (act: () => void) => () => {
+    if (Date.now() - buttonChangedAt.current >= motion.zoom) act();
   };
 
   const zoomOut = () => {
-    setGame((latest) => applyAction(latest, { type: 'zoomOut' }));
+    if (!allowed.zoomOut) return;
+    vibrate.zoomOut();
+    moveTo(applyAction(game, { type: 'zoomOut' }));
     setMessage('');
+  };
+
+  /** After a typed guess or a picked choice that was judged. */
+  const settle = (after: GameState, guess: string) => {
+    if (after === game) return;
+    const won = after.phase === 'reveal' && currentImage(after).outcome === 'correct';
+    if (won) vibrate.correct();
+    else vibrate.wrongGuess();
+    moveTo(after);
+    if (after.phase === 'reveal') return;
+    const free = after.freeGuessUsed !== game.freeGuessUsed;
+    say(`Not ${guess}. ${free ? 'That one’s on us.' : 'Take a wider look.'}`);
   };
 
   const guess = (typed: string) => {
-    if (!typed.trim()) return;
     const judgement = judgeAnswer(typed, picture.answer, wordList);
-    if (judgement.verdict === 'unrecognised') {
-      say('Not in our list, try a suggestion');
+    if (judgement.verdict === 'tooShort') return;
+    if (judgement.verdict === 'unclear') {
+      say('Which one do you mean?');
       return;
     }
     setText('');
-    if (judgement.verdict === 'wrong' && isRepeatGuess(game, judgement)) {
-      say(`Already tried ${judgement.name}`);
-      return;
-    }
-    const after = applyAction(game, { type: 'guess', judgement });
-    setGame(after);
-    if (after.phase === 'reveal') setMessage('');
-    else if (after.freeGuessUsed !== game.freeGuessUsed) say('Free wrong guess used');
-    else say('Wrong: zoomed out');
+    const words =
+      judgement.verdict === 'wrong' ? theGuess(judgement.name, judgement.known, category) : '';
+    if (isRepeatGuess(game, judgement)) say(`You already tried ${words}.`);
+    else settle(applyAction(game, { type: 'guess', judgement }), words);
   };
 
-  const giveUp = () => {
-    setConfirmingGiveUp(false);
-    setGame((latest) => applyAction(latest, { type: 'giveUp' }));
-    setText('');
+  const pressGo = () => {
+    if (!typing) return;
+    const choice = guessOnGo(text, options, wordList);
+    if (choice === null) say('Which one do you mean?');
+    else guess(choice);
+  };
+
+  const pickChoice = (choice: string) =>
+    settle(applyAction(game, { type: 'pickChoice', choice }), theGuess(choice, true, category));
+
+  const useHint = (type: HintType) => {
+    setGame(applyAction(game, { type }));
+    setHintsOpen(false);
     setMessage('');
+    if (type === 'useCategoryHint') announce(picture.categoryHint);
+    if (type === 'useFourChoices') setText('');
   };
 
-  const askToGiveUp = () => {
+  const showAnswer = () => moveTo(applyAction(game, { type: 'giveUp' }));
+
+  const openHints = () => {
     Keyboard.dismiss();
-    setConfirmingGiveUp(true);
+    setHintsOpen(true);
   };
 
-  const onStageLayout = ({ nativeEvent }: LayoutChangeEvent) => {
-    const { width, height: stageHeight } = nativeEvent.layout;
-    setStage({ width, height: stageHeight });
+  const next = () => {
+    setGame(applyAction(game, { type: 'next' }));
   };
 
-  const levelText = `Zoom level ${image.zoomLevel} of ${config.zoomLevels}`;
-  const status = (
-    <>
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.detail}>
-        {levelText}
-      </Text>
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.worth}>
-        Worth {formatPoints(pointsAvailable(game))}
-      </Text>
-    </>
-  );
-  const zoomButton = (
-    <Button
-      title={
-        allowed.zoomOut ? `Zoom out −${config.points.zoomOutCost}` : 'Fully zoomed out'
-      }
-      accessibilityLabel={
-        allowed.zoomOut ? `Zoom out, costs ${config.points.zoomOutCost} points` : undefined
-      }
-      disabled={!allowed.zoomOut}
-      onPress={zoomOut}
-      large={!compact}
-      style={compact ? styles.zoomCompact : styles.zoom}
-    />
-  );
-  const giveUpButton = <Button title="Give up" kind="quiet" onPress={askToGiveUp} />;
+  // Some phones shrink the window for the keyboard instead of reporting it.
+  const squeezed = keyboardOpen || visibleHeight < screen.height - sizes.mainButton;
+  const isLastImage = game.imageIndex === game.images.length - 1;
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={styles.fill}>
-      <View
-        onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
-        style={[
-          styles.screen,
-          {
-            paddingTop: insets.top + 8,
-            paddingBottom: (keyboardOpen ? 0 : insets.bottom) + 8,
-            gap: compact ? 4 : 8,
-          },
-        ]}
-      >
-        <View style={styles.spread}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.detail}>
-            Image {game.imageIndex + 1} of {game.images.length}
-          </Text>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.detail}>
-            Total {formatPoints(totalScore(game))}
-          </Text>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.detail}>
-            Free wrong guess: {game.freeGuessUsed ? 'used' : '1 left'}
-          </Text>
-        </View>
-
-        <Text
-          accessibilityRole="header"
-          maxFontSizeMultiplier={MAX_FONT_SCALE}
-          style={[styles.prompt, compact && styles.promptCompact]}
-        >
-          {picture.prompt}
-        </Text>
-
-        {/* The lens keeps this one place in the tree so it is never reloaded. */}
-        <View testID="stage" onLayout={onStageLayout} style={styles.stage}>
-          {lensSize > 0 && (
-            <Lens
-              image={picture}
-              nextImage={content.images[game.imageIndex + 1]}
-              level={playing ? image.zoomLevel : config.zoomLevels}
-              size={lensSize}
-              accessibilityLabel={
-                playing
-                  ? `Mystery image, ${levelText.toLowerCase()}`
-                  : `The whole image: ${image.answer}`
-              }
-            />
-          )}
-          {compact && (
-            <View style={styles.side}>
-              {status}
-              {zoomButton}
-              {giveUpButton}
-            </View>
-          )}
-        </View>
-
-        {playing ? (
-          <>
-            {!compact && <View style={styles.spread}>{status}</View>}
-            {!compact && zoomButton}
-            <Text
-              accessibilityLiveRegion="polite"
-              maxFontSizeMultiplier={MAX_FONT_SCALE}
-              style={styles.message}
-            >
-              {message}
-            </Text>
-            <View style={styles.suggestions}>
-              <ScrollView
-                horizontal
-                keyboardShouldPersistTaps="always"
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.suggestionList}
-              >
-                {suggestions.map((name) => (
-                  <Button
-                    key={name}
-                    title={name}
-                    kind="secondary"
-                    accessibilityLabel={`Guess ${name}`}
-                    onPress={() => guess(name)}
-                  />
-                ))}
-              </ScrollView>
-            </View>
-            <View style={styles.inputRow}>
-              <TextInput
-                accessibilityLabel="Your guess"
-                placeholder="Type your guess"
-                placeholderTextColor={colours.muted}
-                value={text}
-                onChangeText={(typed) => {
-                  setText(typed);
-                  setMessage('');
-                }}
-                onSubmitEditing={() => guess(text)}
-                submitBehavior="submit"
-                returnKeyType="go"
-                autoCorrect={false}
-                autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                keyboardAppearance="dark"
-                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                style={styles.input}
-              />
-              <Button
-                title="Guess"
-                disabled={!text.trim()}
-                onPress={() => guess(text)}
-                style={styles.guess}
-              />
-            </View>
-            {!compact && giveUpButton}
-          </>
-        ) : (
-          <View style={styles.reveal}>
-            <View accessible accessibilityLiveRegion="polite" style={styles.revealText}>
-              <Text style={styles.detail}>{image.outcome && outcomeText[image.outcome]}</Text>
-              <Text style={styles.answer}>{image.answer}</Text>
-              <Text style={styles.worth}>
-                {formatPoints(imageScore(game, game.imageIndex))} points
-              </Text>
-            </View>
-            <Button
-              title={isLastImage ? 'See total' : 'Next image'}
-              onPress={() => setGame((latest) => applyAction(latest, { type: 'next' }))}
-              large
-              style={styles.zoom}
-            />
-          </View>
-        )}
-      </View>
-      <GiveUpDialog
-        visible={confirmingGiveUp}
-        onCancel={() => setConfirmingGiveUp(false)}
-        onConfirm={giveUp}
+    <View style={styles.fill}>
+      <PhotoStage
+        image={picture}
+        nextImage={content.images[game.imageIndex + 1]}
+        placement={placement}
+        size={stage}
+        accessibilityLabel={
+          playing
+            ? `A close-up to guess, zoom level ${image.zoomLevel} of ${config.zoomLevels}`
+            : image.answer
+        }
       />
-    </KeyboardAvoidingView>
+      <Header
+        photo={game.imageIndex + 1}
+        photos={game.images.length}
+        question={playing ? picture.prompt : undefined}
+      />
+
+      {playing ? (
+        <KeyboardAvoidingView behavior="padding" pointerEvents="box-none" style={styles.fill}>
+          <View
+            pointerEvents="box-none"
+            onLayout={({ nativeEvent }) => setVisibleHeight(nativeEvent.layout.height)}
+            style={styles.above}
+          >
+            <View
+              style={[
+                styles.sheet,
+                { paddingBottom: squeezed ? space.related : sheetBottomSpace(insets.bottom) },
+              ]}
+            >
+              {image.categoryUsed && (
+                <Txt kind="message" accessibilityLiveRegion="polite" quiet={message !== ''}>
+                  {picture.categoryHint}
+                </Txt>
+              )}
+              {message !== '' && (
+                <Txt kind="message" accessibilityLiveRegion="polite">
+                  {message}
+                </Txt>
+              )}
+              {/* Hidden, not removed, while typing: a wrong guess counts it down. */}
+              <View style={[styles.standing, typing && styles.away]}>
+                <PointsRow key={image.id} value={pointsAvailable(game)} />
+                <ZoomBars level={image.zoomLevel} />
+              </View>
+              {image.fourChoicesUsed ? (
+                <Choices image={image} onPick={pickChoice} />
+              ) : (
+                <GuessBox
+                  text={text}
+                  options={options}
+                  category={category}
+                  tight={visibleHeight < sizes.tightHeight}
+                  onChangeText={(typed) => {
+                    setText(typed);
+                    setMessage('');
+                  }}
+                  onGuess={guess}
+                  onGo={pressGo}
+                  onOpenHints={openHints}
+                />
+              )}
+              {allowed.zoomOut ? (
+                <BigButton
+                  key="zoom"
+                  title="Zoom out"
+                  icon={<ZoomOutIcon />}
+                  onPress={zoomOut}
+                />
+              ) : (
+                <BigButton
+                  key="answer"
+                  title="Show me the answer"
+                  quiet
+                  onPress={unlessJustChanged(showAnswer)}
+                />
+              )}
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      ) : (
+        <Reveal
+          how={howItWent(image)}
+          name={image.answer}
+          points={`${formatPoints(imageScore(game, game.imageIndex))} points`}
+          minHeight={screen.height - reveal.side}
+          nextTitle={isLastImage ? 'See your score' : 'Next photo'}
+          onNext={unlessJustChanged(next)}
+        />
+      )}
+
+      {playing && hintsOpen && (
+        <HintsSheet
+          image={image}
+          allowed={allowed}
+          onHint={useHint}
+          onShowAnswer={showAnswer}
+          onClose={() => setHintsOpen(false)}
+          announce={announce}
+        />
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  screen: { flex: 1, paddingHorizontal: 16 },
-  spread: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    columnGap: 12,
+  above: { flex: 1, justifyContent: 'flex-end' },
+  sheet: {
+    maxHeight: '100%',
+    gap: space.group,
+    paddingTop: space.side,
+    paddingHorizontal: space.side,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
+    backgroundColor: colours.sheet,
   },
-  detail: { color: colours.muted, fontSize: 14 },
-  prompt: { color: colours.text, fontSize: 24, fontWeight: '700', textAlign: 'center' },
-  promptCompact: { fontSize: 18 },
-  stage: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-  },
-  side: { flex: 1, alignItems: 'stretch', justifyContent: 'center', gap: 4 },
-  worth: { color: colours.accent, fontSize: 20, fontWeight: '700' },
-  zoom: { minHeight: 56, borderRadius: 28 },
-  zoomCompact: { minHeight: 60, paddingHorizontal: 8 },
-  message: { minHeight: 20, color: colours.text, fontSize: 15, textAlign: 'center' },
-  suggestions: { minHeight: 44 },
-  suggestionList: { gap: 8 },
-  inputRow: { flexDirection: 'row', gap: 8 },
-  input: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 48,
-    paddingHorizontal: 16,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: colours.outline,
-    backgroundColor: colours.panel,
-    color: colours.text,
-    fontSize: 17,
-  },
-  guess: { minHeight: 48 },
-  reveal: { gap: 16 },
-  revealText: { alignItems: 'center', gap: 2 },
-  answer: { color: colours.text, fontSize: 32, fontWeight: '800', textAlign: 'center' },
+  standing: { gap: space.group },
+  away: { display: 'none' },
 });

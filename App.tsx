@@ -4,7 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { firstGame } from './src/content/firstGame';
 import { GameScreen } from './src/screens/GameScreen';
-import { colours } from './src/screens/theme';
+import { colours } from './src/theme';
 
 export default function App() {
   return (

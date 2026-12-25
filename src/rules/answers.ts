@@ -30,7 +30,7 @@ export function normalise(text: string): string {
 }
 
 /** The form answers are compared in: normalised, with no spaces. */
-function compareKey(text: string): string {
+export function compareKey(text: string): string {
   return normalise(text).replace(/ /g, '');
 }
 

@@ -1,68 +1,69 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { config } from '../rules/config';
-import { GameState, imageScore, Outcome, totalScore } from '../rules/game';
-import { Button } from './Button';
+import type { GameContent } from '../content/types';
+import { GameState, imageScore, totalScore } from '../rules/game';
+import { sheetBottomSpace } from '../stage/geometry';
+import { radius, sizes, space, text } from '../theme';
 import { formatPoints } from './format';
-import { colours } from './theme';
+import { BigButton } from './Tap';
+import { Txt } from './Txt';
 
-export const outcomeText: Record<Outcome, string> = {
-  correct: 'Correct',
-  failed: 'Out of guesses',
-  gaveUp: 'Gave up',
-};
+type FinalScreenProps = { game: GameState; content: GameContent; onPlayAgain: () => void };
 
-export function FinalScreen({ game, onPlayAgain }: { game: GameState; onPlayAgain: () => void }) {
+export function FinalScreen({ game, content, onPlayAgain }: FinalScreenProps) {
   const insets = useSafeAreaInsets();
-  const maximum = config.imagesPerGame * config.points.start;
+  const { height } = useWindowDimensions();
+  const top = insets.top + space.side;
+  const bottom = sheetBottomSpace(insets.bottom);
+
+  // Smaller pictures on smaller phones, so the whole list shows without scrolling.
+  const count = game.images.length;
+  const free =
+    height -
+    (top + text.title.lineHeight + text.score.lineHeight + sizes.mainButton + bottom) -
+    3 * space.group -
+    (count - 1) * space.related;
+  const side = Math.min(
+    sizes.thumbnail,
+    Math.max(sizes.smallestThumbnail, Math.floor(free / count)),
+  );
+  const corner = (radius.thumbnail * side) / sizes.thumbnail;
+
   return (
-    <ScrollView
-      contentContainerStyle={[
-        styles.content,
-        { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 },
-      ]}
-    >
-      <Text accessibilityRole="header" style={styles.title}>
-        Final total
-      </Text>
-      <Text style={styles.total}>{formatPoints(totalScore(game))}</Text>
-      <Text style={styles.detail}>out of {formatPoints(maximum)}</Text>
-      <View style={styles.list}>
+    <View style={[styles.screen, { paddingTop: top, paddingBottom: bottom }]}>
+      <View accessible>
+        <Txt kind="title" accessibilityRole="header">
+          Your score
+        </Txt>
+        <Txt kind="score">{formatPoints(totalScore(game))}</Txt>
+      </View>
+      <ScrollView style={styles.list} contentContainerStyle={styles.rows}>
         {game.images.map((image, i) => (
           <View key={image.id} accessible style={styles.row}>
-            <View style={styles.rowText}>
-              <Text style={styles.answer}>
-                {i + 1}. {image.answer}
-              </Text>
-              <Text style={styles.detail}>{image.outcome && outcomeText[image.outcome]}</Text>
-            </View>
-            <Text style={styles.score}>{formatPoints(imageScore(game, i))}</Text>
+            <Image
+              source={content.images[i].source}
+              style={{ width: side, height: side, borderRadius: corner }}
+              cachePolicy="none"
+              transition={null}
+            />
+            <Txt kind="result" style={styles.name}>
+              {image.answer}
+            </Txt>
+            <Txt kind="result">{formatPoints(imageScore(game, i))}</Txt>
           </View>
         ))}
-      </View>
-      <Button title="Play again" onPress={onPlayAgain} style={styles.button} />
-    </ScrollView>
+      </ScrollView>
+      <BigButton title="Play again" onPress={onPlayAgain} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 20 },
-  title: { color: colours.text, fontSize: 22, fontWeight: '700', textAlign: 'center' },
-  total: { color: colours.accent, fontSize: 64, fontWeight: '800', textAlign: 'center' },
-  detail: { color: colours.muted, fontSize: 15, textAlign: 'center' },
-  list: { marginVertical: 24, gap: 8 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 14,
-    backgroundColor: colours.panel,
-  },
-  rowText: { flex: 1, alignItems: 'flex-start' },
-  answer: { color: colours.text, fontSize: 18, fontWeight: '600' },
-  score: { color: colours.text, fontSize: 20, fontWeight: '700' },
-  button: { minHeight: 56, borderRadius: 28 },
+  screen: { flex: 1, gap: space.group, paddingHorizontal: space.side },
+  list: { flex: 1 },
+  rows: { gap: space.related },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.group },
+  name: { flex: 1 },
 });
