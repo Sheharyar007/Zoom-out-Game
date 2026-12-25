@@ -1,6 +1,6 @@
 # Zoom-out Game: specification
 
-**Status: draft, waiting for the owner's approval. No game code until it is approved.**
+**Status: approved** by the owner on 2026-12-25.
 
 "Zoom-out Game" is a working title. Items marked **(proposed)** fill gaps the interview did not cover; the owner should check those first.
 
