@@ -71,7 +71,7 @@ Each can be used once per image.
 
 ### After each image
 
-Show the full image, the answer and the points earned. After 5 images, show the total.
+Show the photo filling the top of the screen (its sides may be cropped, as in the approved prototype), the answer and the points earned. After 5 images, show the total.
 
 ## 4. Solo progress
 
