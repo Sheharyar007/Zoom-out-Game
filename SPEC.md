@@ -141,7 +141,7 @@ Each ends with something the owner can try. Work stops for the owner's verdict a
 
 ## 10. Open items
 
-- iPhone model, iOS version, and whether the Mac mini is Apple silicon or Intel. Needed for milestone 0.
+- iPhone model, iOS version, and the macOS version on the Mac mini (Apple silicon, confirmed). Needed for milestone 0.
 - Final name.
 - Prices and contents of later paid packs. The model is agreed: free to download, one-off paid packs, no ads.
 - Whether spoken answers in own-photo games feel good in practice.
