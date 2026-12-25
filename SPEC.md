@@ -117,7 +117,7 @@ Hints here are zooming out, move the view, and the written clue. The game never 
 
 ### Testing and release facts
 
-- iPhone: install from the owner's Mac through Xcode. A free Apple account's installs [expire after 7 days](https://developer.apple.com/support/compare-memberships/). **Not confirmed:** that Expo works smoothly with a free account.
+- iPhone: install from the owner's Mac through Xcode. A free Apple account's installs [expire after 7 days](https://developer.apple.com/support/compare-memberships/). Confirmed to work with a free account by installing from Xcode; `expo run:ios` failed once with `ApplicationVerificationFailed`.
 - Galaxy phones: friends install an APK file directly.
 - App Store release needs the [$99/year Apple programme](https://developer.apple.com/support/compare-memberships/).
 - Google Play: new personal accounts need [12 testers opted in for 14 days in a row](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en). There is also a sign-up fee, amount not checked.
@@ -144,7 +144,7 @@ Each ends with something the owner can try. Work stops for the owner's verdict a
 
 ## 10. Open items
 
-- iPhone model, iOS version, and the macOS version on the Mac mini (Apple silicon, confirmed). Needed for milestone 0.
+- Galaxy result for milestone 0. The iPhone part passed on 2026-12-25: iPhone 17 Pro Max, iOS 27.2.1, Release build with a free Apple account, opens in airplane mode.
 - Final name.
 - Prices and contents of later paid packs. The model is agreed: free to download, one-off paid packs, no ads.
 - Whether spoken answers in own-photo games feel good in practice.

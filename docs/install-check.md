@@ -62,6 +62,13 @@ The app stops opening after 7 days on a free account. Run the install command ag
 - iPhone only: unplug it, turn on airplane mode, close the app fully and reopen it. Does it still open?
 - If anything failed, copy the last 20 lines from Terminal or send a screenshot.
 
-## Not yet confirmed
+## Problems we hit on the iPhone
 
-These steps come from the Expo and Apple documentation. Nobody has run them on this project with a free Apple account; finding out is the point of this milestone.
+- **`ApplicationVerificationFailed`:** install from Xcode instead. Open `ios/*.xcworkspace`, choose the iPhone, set **Product > Scheme > Edit Scheme > Run > Build Configuration** to **Release**, and press Run.
+- **Repeated password prompts from codesign:** enter the Mac login password and click **Always Allow**.
+- **"Untrusted Developer":** on the iPhone, go to **Settings > General > VPN & Device Management** and trust the account used in Xcode.
+
+## Results
+
+- iPhone 17 Pro Max, iOS 27.2.1: passed on 2026-12-25, including in airplane mode.
+- Galaxy: not tested yet.
