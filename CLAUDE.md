@@ -19,6 +19,7 @@ A photo-guessing mobile game for iOS and Android. `SPEC.md` is the source of tru
 - The lead uses the `mattpocock-skills:grilling` skill when a new product decision comes up.
 
 ## Working
+- Follow `DESIGN.md` for anything the player sees, and run its checklist before reporting.
 - Read `AGENTS.md` before any Expo or React Native work. Where it disagrees with this file or `SPEC.md`, this file and `SPEC.md` win; in particular, no Expo cloud account or service without the owner's say-so.
 - Check current official docs before using a library or API; don't rely on memory. Say which page you used.
 - Keep game rules free of screen code, and test every rule.

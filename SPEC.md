@@ -95,8 +95,8 @@ Hints here are zooming out, move the view, and the written clue. The game never 
 
 ## 6. Look, sound and controls
 
-- Dark theme, like looking through a camera or microscope: a round lens frame, bold accent colours, smooth zoom animation. Portrait only.
-- Zooming out uses one large button that shows its cost. Pinching exists only when setting up an own photo.
+- "Full frame" direction, chosen by the owner on 2026-12-25; it replaces the round lens frame. The photo fills the screen above one dark sheet. Portrait only. `DESIGN.md` holds the rules.
+- Zooming out uses one large button. Its cost shows as the points falling, not as text on the button. Pinching exists only when setting up an own photo.
 - Short sound effects and vibration, each with an off switch.
 - Basic accessibility (proposed): screen-reader labels on controls, readable contrast, text that scales, reduced-motion support, and nothing shown by colour alone.
 
