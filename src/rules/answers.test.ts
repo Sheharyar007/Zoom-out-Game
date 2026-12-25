@@ -97,12 +97,12 @@ describe('suggestions', () => {
   test('suggestions start at 2 letters', () => expect(suggest('li', words)).toEqual(['Lion']));
   test('names come first, then alternative names, then inner words', () => {
     const list: WordEntry[] = [
-      { name: 'Sea Lion' },
-      { name: 'Puma', aliases: ['Lion of the mountains'] },
+      { name: 'African Lion' },
+      { name: 'Cougar', aliases: ['Lion of the mountains'] },
       { name: 'Lionfish' },
       { name: 'Lion' },
     ];
-    expect(suggest('lio', list)).toEqual(['Lion', 'Lionfish', 'Puma', 'Sea Lion']);
+    expect(suggest('lio', list)).toEqual(['Lion', 'Lionfish', 'Cougar', 'African Lion']);
   });
   test('names are alphabetical within a rank', () =>
     expect(suggest('mo', words)).toEqual(['Moose', 'Mouse']));
