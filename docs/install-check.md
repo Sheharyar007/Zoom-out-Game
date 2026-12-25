@@ -62,8 +62,20 @@ The app stops opening after 7 days on a free account. Run the install command ag
 - iPhone only: unplug it, turn on airplane mode, close the app fully and reopen it. Does it still open?
 - If anything failed, copy the last 20 lines from Terminal or send a screenshot.
 
+## Updating the app on the iPhone
+
+Connect and unlock the iPhone, then:
+
+```sh
+cd ~/Zoom-out-Game
+git pull
+npm ci
+npm run iphone
+```
+
 ## Problems we hit on the iPhone
 
+- **"No script URL provided":** a Debug build was installed. Set the scheme to **Release**, as below, and run again.
 - **`ApplicationVerificationFailed`:** install from Xcode instead. Open `ios/*.xcworkspace`, choose the iPhone, set **Product > Scheme > Edit Scheme > Run > Build Configuration** to **Release**, and press Run.
 - **Repeated password prompts from codesign:** enter the Mac login password and click **Always Allow**.
 - **"Untrusted Developer":** on the iPhone, go to **Settings > General > VPN & Device Management** and trust the account used in Xcode.
