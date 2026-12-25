@@ -1,7 +1,7 @@
 import type { WordList } from '../rules/answers';
 import type { GameContent, GameImage } from './types';
 
-// Placeholder content for milestone 1: generated test patterns, not photos. Each has
+// Test content, not shipped: generated test patterns, not photos. Each has
 // numbered cells for judging position and sharpness, and its answer in huge letters
 // so that a game can be played. Real photos replace all of this later.
 
