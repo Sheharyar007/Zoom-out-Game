@@ -23,10 +23,14 @@ const category: Action = { type: 'useCategoryHint' };
 const moveView: Action = { type: 'useMoveView' };
 const fourChoices: Action = { type: 'useFourChoices' };
 const right: Action = { type: 'guess', judgement: { verdict: 'correct' } };
-const wrongly = (name: string): Action => ({ type: 'guess', judgement: { verdict: 'wrong', name } });
+const wrongly = (name: string): Action => ({ type: 'guess', judgement: { verdict: 'wrong', name, known: true } });
 const wrong = wrongly('Badger');
 const wrong2 = wrongly('Walrus');
-const unrecognised: Action = { type: 'guess', judgement: { verdict: 'unrecognised' } };
+const unclear: Action = {
+  type: 'guess',
+  judgement: { verdict: 'unclear', names: ['Moose', 'Mouse'] },
+};
+const tooShort: Action = { type: 'guess', judgement: { verdict: 'tooShort' } };
 const pick = (choice: string): Action => ({ type: 'pickChoice', choice });
 const giveUp: Action = { type: 'giveUp' };
 const next: Action = { type: 'next' };
@@ -147,17 +151,27 @@ describe('slips that cost nothing', () => {
   });
   test('a repeat can be recognised so the screen can say so', () => {
     const state = play([wrong]);
-    expect(isRepeatGuess(state, { verdict: 'wrong', name: 'Badger' })).toBe(true);
-    expect(isRepeatGuess(state, { verdict: 'wrong', name: 'Walrus' })).toBe(false);
+    expect(isRepeatGuess(state, { verdict: 'wrong', name: 'Badger', known: true })).toBe(true);
+    expect(isRepeatGuess(state, { verdict: 'wrong', name: 'Walrus', known: true })).toBe(false);
   });
   test('the same wrong guess on a later image counts again', () => {
     const state = play([wrong, right, next, wrong]);
     expect(currentImage(state).zoomLevel).toBe(2);
   });
-  test('an unrecognised guess is free and keeps the free guess', () => {
+  test('an unclear typo or a too-short guess is free and keeps the free guess', () => {
     const state = newGame();
-    expect(applyAction(state, unrecognised)).toBe(state);
+    expect(applyAction(state, unclear)).toBe(state);
+    expect(applyAction(state, tooShort)).toBe(state);
     expect(state.freeGuessUsed).toBe(false);
+  });
+  test('an unknown word is a normal wrong guess, free only when repeated', () => {
+    const unknown: Action = {
+      type: 'guess',
+      judgement: { verdict: 'wrong', name: 'pangolin', known: false },
+    };
+    const state = play([wrong, unknown]);
+    expect(currentImage(state).zoomLevel).toBe(2);
+    expect(applyAction(state, unknown)).toBe(state);
   });
 });
 

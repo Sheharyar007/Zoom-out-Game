@@ -88,24 +88,26 @@ describe('judging an answer', () => {
   });
 });
 
-describe('telling wrong from unrecognised', () => {
-  const unrecognised = { verdict: 'unrecognised' };
-
+describe('telling wrong from unclear', () => {
   test('another real name is wrong, and says which name', () =>
-    expect(judge('mouse', 'Lion')).toEqual({ verdict: 'wrong', name: 'Mouse' }));
+    expect(judge('mouse', 'Lion')).toEqual({ verdict: 'wrong', name: 'Mouse', known: true }));
   test('a typo of another name is wrong, and gives the proper name', () =>
-    expect(judge('gorila', 'Lion')).toEqual({ verdict: 'wrong', name: 'Gorilla' }));
+    expect(judge('gorila', 'Lion')).toEqual({ verdict: 'wrong', name: 'Gorilla', known: true }));
   test("another entry's alternative name gives its main name", () =>
-    expect(judge('elizabeth tower', 'Lion')).toEqual({ verdict: 'wrong', name: 'Big Ben' }));
-  test('nonsense, half-finished words and blanks are unrecognised', () => {
-    expect(judge('asdf', 'Lion')).toEqual(unrecognised);
-    expect(judge('elep', 'Elephant')).toEqual(unrecognised);
-    expect(judge('  ', 'Lion')).toEqual(unrecognised);
+    expect(judge('elizabeth tower', 'Lion')).toEqual({ verdict: 'wrong', name: 'Big Ben', known: true }));
+  test('a word that is not in the list is wrong, in the words the player used', () => {
+    expect(judge(' Pangolin ', 'Lion')).toEqual({ verdict: 'wrong', name: 'Pangolin', known: false });
+    expect(judge('elep', 'Elephant')).toEqual({ verdict: 'wrong', name: 'elep', known: false });
   });
-  test('a typo equally close to two names is unrecognised, whatever the answer is', () => {
-    expect(judge('mose', 'Moose')).toEqual(unrecognised);
-    expect(judge('mose', 'Mouse')).toEqual(unrecognised);
-    expect(judge('mose', 'Lion')).toEqual(unrecognised);
+  test('blanks and single letters are not judged', () => {
+    expect(judge('  ', 'Lion')).toEqual({ verdict: 'tooShort' });
+    expect(judge('l', 'Lion')).toEqual({ verdict: 'tooShort' });
+  });
+  test('a typo equally close to two names is unclear, and looks the same whatever the answer is', () => {
+    const unclear = { verdict: 'unclear', names: ['Moose', 'Mouse'] };
+    expect(judge('mose', 'Moose')).toEqual(unclear);
+    expect(judge('mose', 'Mouse')).toEqual(unclear);
+    expect(judge('mose', 'Lion')).toEqual(unclear);
   });
   test('an exact name is never treated as a tie', () =>
     expect(judge('moose', 'Moose')).toEqual({ verdict: 'correct' }));
@@ -117,7 +119,7 @@ describe('telling wrong from unrecognised', () => {
     ];
     expect(judgeAnswer('elk', { name: 'Moose' }, list)).toEqual({ verdict: 'correct' });
     expect(judgeAnswer('elk', { name: 'Wapiti' }, list)).toEqual({ verdict: 'correct' });
-    expect(judgeAnswer('elk', { name: 'Lion' }, list)).toEqual({ verdict: 'wrong', name: 'Moose' });
+    expect(judgeAnswer('elk', { name: 'Lion' }, list)).toEqual({ verdict: 'wrong', name: 'Moose', known: true });
   });
   test("alternative names in the answer's own word-list entry are accepted", () =>
     expect(judge('elk', 'Moose')).toEqual({ verdict: 'correct' }));

@@ -1,6 +1,6 @@
 # Design rules: "Full frame"
 
-**Status: draft.** Direction chosen by the owner on 2026-12-25. Becomes final when the owner approves the prototype.
+**Status: approved** by the owner on 2026-12-25, with the prototype.
 
 Prototype (owner's private link): https://claude.ai/artifact/BkunCwJoyNXeiEY15hhm6r. Match it. If it and this file disagree, ask the lead.
 

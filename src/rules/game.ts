@@ -159,7 +159,7 @@ export function applyAction(state: GameState, action: Action): GameState {
     case 'guess': {
       const { judgement } = action;
       if (judgement.verdict === 'correct') return endImage(state, 'correct');
-      if (judgement.verdict === 'unrecognised' || isRepeatGuess(state, judgement)) return state;
+      if (judgement.verdict !== 'wrong' || isRepeatGuess(state, judgement)) return state;
       return wrongGuess(updateImage(state, { tried: [...image.tried, judgement.name] }));
     }
     case 'pickChoice': {

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Playable prototype</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#fff}a:hover{color:#fff}
+input::placeholder{color:#C4CCC9;opacity:1}
+button{border:0;cursor:pointer;font-family:inherit;transition:transform .12s}
+button:active{transform:scale(.97)}
+button:focus-visible,input:focus-visible{outline:3px solid #7CC4FF;outline-offset:2px}
+@media (prefers-reduced-motion: reduce){img,button,span{transition:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #0C0F0E; color: #FFFFFF; font-family: 'Figtree', sans-serif">
+<sc-if value="{{ inRound }}" hint-placeholder-val="{{ true }}">
+<sc-for list="{{ photos }}" as="p" hint-placeholder-count="1">
+<img src="{{ p.src }}" alt="{{ p.alt }}" style="position: absolute; left: 0; top: 0; width: 390px; height: 390px; transform-origin: 0 0; opacity: {{ p.opacity }}; transform: {{ p.transform }}; transition: {{ p.transition }}">
+</sc-for>
+<div style="position: absolute; left: 0; right: 0; top: 0; height: 200px; background: linear-gradient(rgba(12,15,14,.78), rgba(12,15,14,0)); pointer-events: none"></div>
+<div style="position: absolute; left: 20px; right: 20px; top: 62px; display: flex; flex-direction: column; gap: 18px">
+<div role="img" aria-label="{{ progressLabel }}" style="display: flex; gap: 6px"><sc-for list="{{ dots }}" as="d" hint-placeholder-count="3"><span style="flex: 1; height: 4px; border-radius: 2px; background: {{ d.color }}"></span></sc-for></div>
+<sc-if value="{{ playing }}" hint-placeholder-val="{{ true }}"><h1 style="margin: 0; font-size: 30px; line-height: 1.1; font-weight: 800; letter-spacing: -.5px">{{ prompt }}</h1></sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ playing }}" hint-placeholder-val="{{ true }}">
+<div style="position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; padding: 22px 24px 40px; border-radius: 32px 32px 0 0; background: #101413; display: flex; flex-direction: column; gap: 16px">
+<sc-if value="{{ hasMessage }}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0; font-size: 17px; font-weight: 700">{{ message }}</p></sc-if>
+<sc-if value="{{ notTyping }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: baseline; justify-content: space-between"><span style="font-size: 16px; font-weight: 600; color: #C4CCC9">Points up for grabs</span><span style="font-size: 36px; line-height: 1; font-weight: 800; letter-spacing: -.5px; font-variant-numeric: tabular-nums">{{ shown }}</span></div>
+<div role="img" aria-label="{{ zoomLabel }}" style="display: flex; gap: 4px"><sc-for list="{{ bars }}" as="b" hint-placeholder-count="6"><span style="flex: 1; height: 8px; border-radius: 4px; background: {{ b.color }}; transition: background .5s"></span></sc-for></div>
+</sc-if>
+<sc-if value="{{ choosing }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px"><sc-for list="{{ choices }}" as="c" hint-placeholder-count="4"><button onClick="{{ c.pick }}" disabled="{{ c.gone }}" style="min-height: 56px; padding: 6px 12px; border-radius: 20px; background: #2A302E; color: #FFFFFF; font-size: 17px; font-weight: 700; opacity: {{ c.opacity }}; text-decoration: {{ c.line }}">{{ c.name }}</button></sc-for></div>
+</sc-if>
+<sc-if value="{{ writing }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ hasMatches }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 8px"><sc-for list="{{ matches }}" as="m" hint-placeholder-count="3"><button onClick="{{ m.pick }}" style="height: 52px; padding: 0 20px; border-radius: 18px; background: #2A302E; color: #FFFFFF; font-size: 18px; font-weight: 700; text-align: left">{{ m.name }}</button></sc-for></div></sc-if>
+<div style="display: flex; gap: 10px"><input aria-label="Your guess" placeholder="Your guess" autocomplete="off" value="{{ text }}" onChange="{{ type }}" onKeyDown="{{ key }}" style="flex: 1; min-width: 0; height: 56px; box-sizing: border-box; padding: 0 20px; border: 0; border-radius: 28px; background: #2A302E; color: #FFFFFF; font-family: inherit; font-size: 18px; font-weight: 600">
+<button aria-label="Hints" onClick="{{ openHints }}" style="width: 56px; height: 56px; border-radius: 28px; background: #2A302E; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-.7.7-1 1.300-1 2H9c0-.7-.3-1.300-1-2z"></path></svg></button></div>
+</sc-if>
+<sc-if value="{{ canZoom }}" hint-placeholder-val="{{ true }}"><button onClick="{{ zoom }}" style="height: 60px; border-radius: 30px; background: #FFFFFF; color: #0C0F0E; font-size: 19px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"></path></svg><span>Zoom out</span></button></sc-if>
+<sc-if value="{{ allOut }}" hint-placeholder-val="{{ false }}"><button onClick="{{ giveUp }}" style="height: 60px; border-radius: 30px; background: #2A302E; color: #FFFFFF; font-size: 19px; font-weight: 700">Show me the answer</button></sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ hintsOpen }}" hint-placeholder-val="{{ false }}">
+<button aria-label="Close hints" onClick="{{ closeHints }}" style="position: absolute; inset: 0; width: 390px; height: 844px; background: rgba(6,8,7,.6)"></button>
+<div role="dialog" aria-label="Hints" style="position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; padding: 26px 24px 40px; border-radius: 32px 32px 0 0; background: #1A1F1D; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0 0 8px; font-size: 26px; font-weight: 800">Need a hint?</h2>
+<sc-for list="{{ hints }}" as="h" hint-placeholder-count="3"><button onClick="{{ h.use }}" disabled="{{ h.off }}" style="min-height: 64px; padding: 8px 20px; border-radius: 20px; background: #2A302E; color: #FFFFFF; font-size: 18px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; opacity: {{ h.opacity }}"><span>{{ h.name }}</span><span style="font-size: 15px; font-weight: 600; color: #C4CCC9">{{ h.cost }}</span></button></sc-for>
+<button onClick="{{ giveUp }}" style="min-height: 52px; background: none; color: #C4CCC9; font-size: 17px; font-weight: 700">Show me the answer</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ revealed }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 0; right: 0; top: 500px; height: 344px; background: #0C0F0E"></div>
+<div style="position: absolute; left: 24px; right: 24px; top: 530px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 17px; font-weight: 600; color: #C4CCC9">{{ how }}</span><h1 style="margin: 0; font-size: {{ nameSize }}; line-height: 1.02; font-weight: 800; letter-spacing: -1.5px">{{ name }}</h1><span style="margin-top: 8px; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums">{{ earned }}</span></div>
+<button onClick="{{ next }}" style="position: absolute; left: 24px; right: 24px; bottom: 40px; height: 60px; border-radius: 30px; background: #FFFFFF; color: #0C0F0E; font-size: 19px; font-weight: 700">{{ nextLabel }}</button>
+</sc-if>
+
+<sc-if value="{{ finished }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 24px; right: 24px; top: 84px; display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font-size: 26px; font-weight: 700">Your score</h1><span style="font-size: 88px; line-height: 1; font-weight: 800; letter-spacing: -3px; font-variant-numeric: tabular-nums">{{ total }}</span></div>
+<div style="position: absolute; left: 24px; right: 24px; top: 250px; display: flex; flex-direction: column; gap: 14px"><sc-for list="{{ results }}" as="r" hint-placeholder-count="3"><div style="display: flex; align-items: center; gap: 16px"><img src="{{ r.src }}" alt="" style="width: 104px; height: 104px; border-radius: 24px; object-fit: cover"><span style="flex: 1; font-size: 21px; font-weight: 700">{{ r.name }}</span><span style="font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums">{{ r.points }}</span></div></sc-for></div>
+<button onClick="{{ again }}" style="position: absolute; left: 24px; right: 24px; bottom: 40px; height: 60px; border-radius: 30px; background: #FFFFFF; color: #0C0F0E; font-size: 19px; font-weight: 700">Play again</button>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+const ANIMALS = 'Badger,Bear,Buffalo,Camel,Cat,Cheetah,Chimpanzee,Cow,Deer,Dog,Donkey,Elephant,Flamingo,Fox,Giraffe,Goat,Gorilla,Hippopotamus,Horse,Kangaroo,Koala,Lemur,Leopard,Lion,Monkey,Moose,Mouse,Okapi,Orangutan,Ostrich,Otter,Panda,Panther,Pig,Polar Bear,Rabbit,Raccoon,Red Panda,Rhinoceros,Sheep,Skunk,Sloth,Squirrel,Tiger,Walrus,Wolf,Yak,Zebra'.split(',');
+const PLACES = 'Big Ben,Buckingham Palace,Burj Khalifa,Christ the Redeemer,Colosseum,Eiffel Tower,Golden Gate Bridge,Great Sphinx,Great Wall of China,Leaning Tower of Pisa,Little Mermaid,London Eye,Machu Picchu,Mount Rushmore,Notre-Dame,Parthenon,Petra,Pyramids of Giza,Sagrada Familia,Statue of Liberty,Stonehenge,Sydney Opera House,Taj Mahal,Tower Bridge,Trevi Fountain,White House'.split(',');
+const GAME = [
+  { src: '/_blob/cffdb75ee9560f7a1f284abf80b95849', name: 'Zebra', prompt: 'What animal is this?', list: ANIMALS, kind: 'It lives in Africa.', x: .142, y: .7, x2: .8, y2: .185, f: .2, choices: ['Tiger', 'Okapi', 'Zebra', 'Badger'] },
+  { src: '/_blob/0b151b490e315ee977b5674519c481d4', name: 'Statue of Liberty', prompt: 'What landmark is this?', list: PLACES, kind: 'It’s a statue.', x: .46, y: .653, x2: .4, y2: .1, f: .2, choices: ['Christ the Redeemer', 'Statue of Liberty', 'Great Sphinx', 'Little Mermaid'] },
+  { src: '/_blob/2d12e87bf3dddaf97284daef51cc4149', name: 'Monkey', prompt: 'What animal is this?', list: ANIMALS, kind: 'It climbs trees.', x: .766, y: .411, x2: .32, y2: .82, f: .2, choices: ['Lemur', 'Fox', 'Red Panda', 'Monkey'] }
+];
+const ALSO = { hippo: 'Hippopotamus', rhino: 'Rhinoceros', chimp: 'Chimpanzee', macaque: 'Monkey', 'snow monkey': 'Monkey', ape: 'Gorilla', 'lady liberty': 'Statue of Liberty', 'liberty statue': 'Statue of Liberty', pyramids: 'Pyramids of Giza', sphinx: 'Great Sphinx', 'great wall': 'Great Wall of China' };
+const plain = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^the /, '');
+// Letters to add, drop, change or swap to turn a into b.
+const apart = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 0; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) { d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1); } return d[a.length][b.length]; };
+// The names a typed word most likely means: one, several (unclear), or none.
+const meant = (text, list) => {
+  const q = plain(text), exact = list.find((n) => plain(n) === q) || (list.includes(ALSO[q]) && ALSO[q]);
+  if (exact) return [exact];
+  let best = 9, names = [];
+  for (const n of list) { const k = plain(n), far = apart(q, k), ok = k.length < 4 ? 0 : k.length < 8 ? 1 : 2; if (far > ok || far > best) continue; if (far < best) { best = far; names = []; } names.push(n); }
+  return names;
+};
+const W = 390, H = 590, LAST = 6;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const fresh = () => ({ level: 1, kind: false, moved: false, four: false, gone: [], tried: [], text: '', message: '', hintsOpen: false, phase: 'play' });
+const num = (n) => Math.round(n).toLocaleString('en-US');
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { ...fresh(), at: 0, free: true, scores: [], shown: 1000 }; }
+  componentWillUnmount() { cancelAnimationFrame(this.raf); }
+  worth(s) { return Math.max(50, 1000 - (s.level - 1) * 150 - (s.kind ? 50 : 0) - (s.moved ? 75 : 0) - (s.four ? 300 : 0)); }
+  go(change) {
+    const next = { ...this.state, ...change };
+    this.setState(change);
+    const to = this.worth(next), from = this.state.shown, t0 = performance.now();
+    cancelAnimationFrame(this.raf);
+    if (from === to) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { this.setState({ shown: to }); return; }
+    const step = (t) => { const k = clamp((t - t0) / 500, 0, 1); this.setState({ shown: from + (to - from) * (1 - Math.pow(1 - k, 3)) }); if (k < 1) this.raf = requestAnimationFrame(step); };
+    this.raf = requestAnimationFrame(step);
+  }
+  end(points, how) { this.setState({ phase: 'reveal', scores: [...this.state.scores, points], how, hintsOpen: false, text: '', message: '' }); }
+  guess(name) {
+    const s = this.state, g = GAME[s.at];
+    if (s.phase !== 'play') return;
+    if (name === g.name) { this.end(this.worth(s), s.level === 1 ? 'First look. Sharp!' : s.level === LAST ? 'Got there in the end' : 'Got it on zoom ' + s.level); return; }
+    const known = g.list.includes(name), it = !known ? '“' + name + '”' : g.list === ANIMALS ? (/^[AEIOU]/.test(name) ? 'an ' : 'a ') + name.toLowerCase() : name;
+    if (s.tried.includes(name)) { this.setState({ message: 'You already tried ' + it + '.', text: '' }); return; }
+    const base = { tried: [...s.tried, name], text: '', gone: [...s.gone, name] };
+    if (s.free) { this.go({ ...base, free: false, message: 'Not ' + it + '. That one’s on us.' }); return; }
+    if (s.level === LAST) { this.end(0, 'So close'); return; }
+    this.go({ ...base, level: s.level + 1, message: 'Not ' + it + '. Take a wider look.' });
+  }
+  renderVals() {
+    const s = this.state, g = GAME[Math.min(s.at, GAME.length - 1)];
+    const view = (p, st, reveal) => {
+      if (reveal) return 'translate(' + (-46) + 'px, 0px) scale(' + 500 / W + ')';
+      if (st.level === LAST) return 'translate(0px, 130px) scale(1)';
+      const h = Math.pow(p.f, (LAST - st.level) / (LAST - 1)), hw = h * W / H / 2, hh = h / 2;
+      const fx = st.moved ? p.x2 : p.x, fy = st.moved ? p.y2 : p.y, k = (h - p.f) / (1 - p.f);
+      const cx = clamp(fx + (.5 - fx) * k, hw, 1 - hw), cy = clamp(fy + (.5 - fy) * k, hh, 1 - hh), size = H / h;
+      return 'translate(' + (W / 2 - cx * size) + 'px, ' + (H / 2 - cy * size) + 'px) scale(' + size / W + ')';
+    };
+    const typed = s.text.trim(), q = plain(typed), typing = q.length > 1;
+    const matches = q.length < 2 ? [] : g.list.filter((n) => n.toLowerCase().split(' ').some((w) => w.startsWith(q)) || n.toLowerCase().startsWith(q)).slice(0, 3);
+    const close = matches.length || !typing ? [] : meant(typed, g.list);
+    const rows = matches.length ? matches.map((n) => ({ label: n, name: n })) : close.length > 1 ? close.slice(0, 3).map((n) => ({ label: 'Did you mean ' + n.toLowerCase() + '?', name: n })) : typing ? [{ label: 'Guess “' + typed + '”', name: close[0] || typed.toLowerCase() }] : [];
+    const play = s.phase === 'play';
+    const hint = (name, cost, used, change) => ({ name, cost: used ? 'Used' : 'Costs ' + cost, off: used, opacity: used ? .5 : 1, use: () => this.go({ ...change, hintsOpen: false }) });
+    const pts = s.scores[s.scores.length - 1] || 0;
+    return {
+      inRound: s.phase !== 'done', playing: play, revealed: s.phase === 'reveal', finished: s.phase === 'done',
+      photos: GAME.map((p, i) => ({ src: p.src, i })).filter((p) => p.i === s.at || p.i === s.at + 1).map((p) => ({
+        src: p.src, alt: p.i === s.at ? (play ? 'A close-up to guess' : g.name) : '', opacity: p.i === s.at ? 1 : 0,
+        transform: p.i === s.at ? view(g, s, !play) : view(GAME[p.i], fresh(), false),
+        transition: p.i === s.at ? 'transform .65s cubic-bezier(.22,.8,.2,1)' : 'none' })),
+      dots: GAME.map((_, i) => ({ color: i <= s.at ? '#FFFFFF' : 'rgba(255,255,255,.4)' })), progressLabel: 'Photo ' + (s.at + 1) + ' of ' + GAME.length,
+      prompt: g.prompt, shown: num(s.shown), zoomLabel: 'Zoom ' + s.level + ' of 6',
+      bars: [6, 5, 4, 3, 2, 1].map((n) => ({ color: n > LAST - s.level + 1 ? '#3B4340' : '#FFFFFF' })).reverse(),
+      hasMessage: !!s.message, message: s.message,
+      notTyping: !typing, writing: !s.four, choosing: s.four, canZoom: s.level < LAST, allOut: s.level === LAST,
+      text: s.text, type: (e) => this.setState({ text: e.target.value, message: '' }),
+      key: (e) => { if (e.key !== 'Enter' || !typing) return; const hit = meant(typed, g.list); if (hit.length === 1) this.guess(hit[0]); else if (rows.length === 1) this.guess(rows[0].name); else this.setState({ message: 'Which one do you mean?' }); },
+      hasMatches: rows.length > 0, matches: rows.map((m) => ({ name: m.label, pick: () => this.guess(m.name) })),
+      zoom: () => { if (this.state.level < LAST) this.go({ level: this.state.level + 1, message: '' }); },
+      hintsOpen: play && s.hintsOpen, openHints: () => this.setState({ hintsOpen: true }), closeHints: () => this.setState({ hintsOpen: false }),
+      hints: [hint('Tell me something about it', 50, s.kind, { kind: true, message: g.kind }), hint('Look somewhere else', 75, s.moved || s.level === LAST, { moved: true, message: '' }), hint('Give me four choices', 300, s.four, { four: true, message: '', text: '' })],
+      choices: g.choices.map((name) => ({ name, gone: s.gone.includes(name), opacity: s.gone.includes(name) ? .45 : 1, line: s.gone.includes(name) ? 'line-through' : 'none', pick: () => this.guess(name) })),
+      giveUp: () => this.end(0, 'Now you know'),
+      how: s.how, name: g.name, nameSize: g.name.length > 10 ? '44px' : '60px', earned: num(pts) + ' points',
+      nextLabel: s.at === GAME.length - 1 ? 'See your score' : 'Next photo',
+      next: () => { if (s.at === GAME.length - 1) this.setState({ phase: 'done' }); else { cancelAnimationFrame(this.raf); this.setState({ ...fresh(), at: s.at + 1, shown: 1000 }); } },
+      total: num(s.scores.reduce((a, b) => a + b, 0)), results: GAME.map((p, i) => ({ src: p.src, name: p.name, points: num(s.scores[i] || 0) })),
+      again: () => this.setState({ ...fresh(), at: 0, free: true, scores: [], shown: 1000 })
+    };
+  }
+}
+</script>
+</body>
+</html>

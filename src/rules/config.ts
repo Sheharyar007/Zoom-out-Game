@@ -11,6 +11,8 @@ export const config = {
     fourChoicesCost: 300,
     minimumCorrect: 50,
   },
+  /** Shorter text is ignored, not judged. */
+  minimumGuessLetters: 2,
   suggestions: {
     minimumLetters: 2,
     limit: 5,

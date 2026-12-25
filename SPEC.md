@@ -47,7 +47,7 @@ Maximum 5,000 per game. All values live in one config file, because they will be
 - Each player has **one free wrong guess per game**. It is used automatically on their first wrong guess: no zoom, no cost, and they may guess again, even at level 6.
 - Every later wrong guess forces a zoom-out at the normal cost.
 - A wrong guess at level 6 with no free guess left ends the image with 0 points.
-- **A guess always moves the game on (proposed, in the prototype).** A word the game does not know counts as a normal wrong guess, so the player is never stuck needing a hint. This replaces the earlier rule that unknown words were free.
+- **A guess always moves the game on.** A word the game does not know counts as a normal wrong guess, so the player is never stuck needing a hint.
 - Slips still cost nothing and don't use the free guess:
   - repeating a guess already tried on that image, even spelled slightly differently;
   - a typo that could mean two names ("mose"): the game asks "Did you mean moose?" or "mouse?";

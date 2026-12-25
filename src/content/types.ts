@@ -14,10 +14,13 @@ export type GameImage = {
   readonly prompt: string;
   readonly answer: WordEntry;
   readonly wrongChoices: readonly [string, string, string];
+  /** A full sentence, such as "It lives in Africa." */
   readonly categoryHint: string;
   /** Centre of the closest view. */
   readonly start: Point;
-  /** Width of the closest view as a fraction of the image width. */
+  /** Centre of the view after the "Look somewhere else" hint. */
+  readonly second: Point;
+  /** Height of the closest view as a fraction of the image height. */
   readonly startFraction: number;
 };
 

@@ -65,10 +65,12 @@ function toleranceFor(length: number): number {
 
 export type Judgement =
   | { readonly verdict: 'correct' }
-  /** `name` is the word-list name the player meant, so repeats can be spotted. */
-  | { readonly verdict: 'wrong'; readonly name: string }
-  /** Blank, unknown, or a typo equally close to more than one name. */
-  | { readonly verdict: 'unrecognised' };
+  /** `name` is the word-list name the player meant, or their own words if it is not `known`. */
+  | { readonly verdict: 'wrong'; readonly name: string; readonly known: boolean }
+  /** A typo equally close to more than one name. `names` lets the screen ask which. */
+  | { readonly verdict: 'unclear'; readonly names: readonly string[] }
+  /** Nothing to judge: fewer letters than a guess needs. */
+  | { readonly verdict: 'tooShort' };
 
 /** How far the typed text is from an entry, or Infinity if beyond the typo tolerance. */
 function distanceTo(typed: string, keys: readonly string[]): number {
@@ -82,7 +84,7 @@ function distanceTo(typed: string, keys: readonly string[]): number {
 
 export function judgeAnswer(text: string, answer: WordEntry, wordList: WordList): Judgement {
   const typed = compareKey(text);
-  if (!typed) return { verdict: 'unrecognised' };
+  if (typed.length < config.minimumGuessLetters) return { verdict: 'tooShort' };
 
   const answerKeys = keysOf(answer);
   const answerName = compareKey(answer.name);
@@ -106,13 +108,16 @@ export function judgeAnswer(text: string, answer: WordEntry, wordList: WordList)
 
   // An exact match always counts, even if two entries share that name.
   if (answerDistance === 0) return { verdict: 'correct' };
-  if (otherDistance === 0) return { verdict: 'wrong', name: closestOthers[0] };
+  if (otherDistance === 0) return { verdict: 'wrong', name: closestOthers[0], known: true };
 
   if (answerDistance < otherDistance) return { verdict: 'correct' };
+  if (otherDistance === Infinity) return { verdict: 'wrong', name: text.trim(), known: false };
   if (otherDistance < answerDistance && closestOthers.length === 1) {
-    return { verdict: 'wrong', name: closestOthers[0] };
+    return { verdict: 'wrong', name: closestOthers[0], known: true };
   }
-  return { verdict: 'unrecognised' };
+  const names = answerDistance === otherDistance ? [answer.name, ...closestOthers] : closestOthers;
+  // Alphabetical, so the order says nothing about which one is the answer.
+  return { verdict: 'unclear', names: [...names].sort() };
 }
 
 const startsInnerWord = (name: string, query: string) =>

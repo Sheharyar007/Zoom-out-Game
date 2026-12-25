@@ -69,6 +69,7 @@ const images: readonly GameImage[] = [
     wrongChoices: ['Tiger', 'Leopard', 'Bear'],
     categoryHint: 'Mammal',
     start: { x: 0.22, y: 0.4 },
+    second: { x: 0.5, y: 0.5 },
     startFraction: 0.15,
   },
   {
@@ -79,6 +80,7 @@ const images: readonly GameImage[] = [
     wrongChoices: ['Pelican', 'Ostrich', 'Seal'],
     categoryHint: 'Bird',
     start: { x: 0.68, y: 0.6 },
+    second: { x: 0.5, y: 0.5 },
     startFraction: 0.15,
   },
   {
@@ -89,6 +91,7 @@ const images: readonly GameImage[] = [
     wrongChoices: ['Rhinoceros', 'Hippopotamus', 'Camel'],
     categoryHint: 'Mammal',
     start: { x: 0.9, y: 0.3 },
+    second: { x: 0.5, y: 0.5 },
     startFraction: 0.18,
   },
   {
@@ -99,6 +102,7 @@ const images: readonly GameImage[] = [
     wrongChoices: ['Horse', 'Giraffe', 'Tiger'],
     categoryHint: 'Mammal',
     start: { x: 0.45, y: 0.72 },
+    second: { x: 0.5, y: 0.5 },
     startFraction: 0.15,
   },
   {
@@ -109,6 +113,7 @@ const images: readonly GameImage[] = [
     wrongChoices: ['Squid', 'Jellyfish', 'Turtle'],
     categoryHint: 'Sea animal',
     start: { x: 0.12, y: 0.55 },
+    second: { x: 0.5, y: 0.5 },
     startFraction: 0.2,
   },
 ];
