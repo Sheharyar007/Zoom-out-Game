@@ -237,7 +237,9 @@ describe('hints', () => {
     await press('Hints');
     expect(screen.queryByText('Sure? Tap again')).toBeNull();
     // Android's back button.
-    await fireEvent(screen.getByText('Need a hint?'), 'requestClose');
+    let modal = screen.getByText('Need a hint?');
+    while (modal.type !== 'Modal' && modal.parent) modal = modal.parent;
+    await fireEvent(modal, 'requestClose');
     expect(screen.queryByText('Need a hint?')).toBeNull();
     expectWorth('1,000');
   });

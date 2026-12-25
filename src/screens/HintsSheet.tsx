@@ -38,15 +38,11 @@ export function HintsSheet({
   const { categoryHintCost, moveViewCost, fourChoicesCost } = config.points;
 
   const hint = (type: HintType, title: string, cost: number, used: boolean) => (
-    <Tap
-      disabled={!allowed[type]}
-      onPress={() => onHint(type)}
-      style={styles.hint}
-    >
+    <Tap disabled={!allowed[type]} onPress={() => onHint(type)} style={styles.hint}>
       <Txt kind="row" style={styles.hintTitle}>
         {title}
       </Txt>
-      <Txt kind="small" quiet>
+      <Txt kind="small" quiet={allowed[type]}>
         {used ? 'Used' : allowed[type] ? `Costs ${cost}` : 'All in view'}
       </Txt>
     </Tap>
